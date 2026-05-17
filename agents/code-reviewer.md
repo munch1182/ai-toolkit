@@ -50,8 +50,12 @@ permission:
 - **全量模式** → 所有文件为 `new`，跳步骤5。
 - **增量模式**：
   - **优先 Git 状态分类**（若步骤3 Git 成功）：
-    - 执行 `git status --porcelain` 或 `git diff --name-status HEAD`。
-    - 分类：`M`/变更 → `changed`；`A`/`??` → `new`；`D` → 从缓存移除；未出现且缓存中有 → `unchanged`。
+    - 确定 diff 范围：
+      - 若缓存中存在 `last_commit` 且与当前 HEAD 不同，以 `git diff --name-status <last_commit>..HEAD` 为主获取区间变更。
+      - 否则以 `git diff --name-status HEAD` 获取变更。
+    - 同时执行 `git status --porcelain` 捕获尚未提交的工作区变更。
+    - 合并两个结果集（区间 diff + 暂存/工作区），按状态分类：
+      `M`/`R`/变更 → `changed`；`A`/`??` → `new`；`D` → 从缓存移除；未出现且缓存中有 → `unchanged`。
     - 若全部 `unchanged` 且无增删 → **输出“无变更”终止**。
     - 对 `changed` 文件，用 `git diff` 获取变更行数：
       - ≤50 行 → 审查变更行 ±10 行上下文。
